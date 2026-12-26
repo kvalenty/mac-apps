@@ -1,6 +1,6 @@
 # Kromka
 
-Slide two fingers along an edge of the trackpad to change volume, brightness and more. *Kromka* is Russian for "edge".
+Slide two fingers along an edge of the trackpad to change volume, brightness and more. *Kromka* is Russian for "edge". Needs macOS 26 or later.
 
 ![Kromka settings: two fingers slide along the right edge of a drawn trackpad while the volume bar follows](../docs/images/kromka.gif)
 
@@ -42,7 +42,7 @@ Open them from the menu bar icon, or by opening the app again. Click an edge on 
 | Reverse direction | reverses the direction for this edge |
 | Edge zone width | how close to the edge a finger must land, 5–20 mm |
 | Speed | at ×1.0 the whole range takes 80 mm |
-| Show level on screen | shows the level at the matching side of the screen |
+| Show level on screen | shows the level on a glass overlay at the matching side of the screen |
 | Trackpad feedback | a light tap every 5 % |
 
 ## What it ignores

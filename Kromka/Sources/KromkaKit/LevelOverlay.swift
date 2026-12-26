@@ -43,8 +43,7 @@ public struct LevelView: View {
         }
         .padding(16)
         .frame(width: size.width, height: size.height)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.1)))
+        .glassEffect(.regular, in: .rect(cornerRadius: 24))
         .offset(
             x: model.edge == .left ? -hidden : model.edge == .right ? hidden : 0,
             y: model.edge == .top ? -hidden : model.edge == .bottom ? hidden : 0)
@@ -103,6 +102,8 @@ final class LevelOverlay {
             let x = edge == .left ? area.minX + gap : edge == .right ? area.maxX - size.width - gap : area.midX - size.width / 2
             let y = edge == .top ? area.maxY - size.height - gap : edge == .bottom ? area.minY + gap : area.midY - size.height / 2
             panel.setFrame(CGRect(origin: CGPoint(x: x, y: y), size: size), display: true)
+            // Applies the new edge now; otherwise the glass moves over from the previous edge during the slide.
+            panel.contentView?.layoutSubtreeIfNeeded()
             panel.orderFrontRegardless()
         }
         model.visible = true
