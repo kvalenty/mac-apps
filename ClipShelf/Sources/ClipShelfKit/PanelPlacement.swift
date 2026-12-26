@@ -1,27 +1,26 @@
 import Foundation
 
-public enum PanelStyle {
-    /// Grows out of the display notch.
-    case notch
-    /// Hangs below the menu bar.
-    case dropdown
-}
-
 /// Pure geometry, in screen coordinates with the origin at the bottom left.
 public enum PanelPlacement {
-    public static let width: CGFloat = 760
-    /// Height without the part hidden behind the notch.
-    public static let contentHeight: CGFloat = 262
+    public static let size = CGSize(width: 720, height: 440)
+    public static let gap: CGFloat = 8
 
-    public static func belowNotch(_ notch: CGRect) -> CGRect {
-        let height = contentHeight + notch.height
-        return CGRect(x: notch.midX - width / 2, y: notch.maxY - height, width: width, height: height)
+    /// Hangs below the menu bar and the notch, centered on `centerX` but always inside the visible area.
+    public static func frame(centerX: CGFloat, visible: CGRect, notch: CGRect?) -> CGRect {
+        // Without a visible menu bar the visible area reaches the top of the screen, notch included.
+        let top = min(visible.maxY, notch?.minY ?? visible.maxY)
+        let x = max(visible.minX + gap, min(centerX - size.width / 2, visible.maxX - size.width - gap))
+        return CGRect(x: x, y: top - gap - size.height, width: size.width, height: size.height)
     }
 
-    /// Centered on `centerX`, but always inside the visible area.
-    public static func dropdown(centerX: CGFloat, visible: CGRect) -> CGRect {
-        let x = max(visible.minX + 8, min(centerX - width / 2, visible.maxX - width - 8))
-        return CGRect(x: x, y: visible.maxY - contentHeight - 6, width: width, height: contentHeight)
+    /// One point larger, because the pointer rests exactly on the screen edge.
+    public static func isOnTrigger(_ pointer: CGPoint, _ trigger: CGRect) -> Bool {
+        trigger.insetBy(dx: -1, dy: -1).contains(pointer)
+    }
+
+    /// Reaches past the gap, so the way from the trigger does not close the panel.
+    public static func isOnPanel(_ pointer: CGPoint, _ panel: CGRect) -> Bool {
+        panel.insetBy(dx: -gap - 4, dy: -gap - 4).contains(pointer)
     }
 }
 

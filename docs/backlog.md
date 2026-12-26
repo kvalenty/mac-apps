@@ -12,8 +12,6 @@ Nothing is chosen yet.
 
 ## ClipShelf
 
-- `Sources/ClipShelfChecks`: the pictures from `build.sh check <folder>` use Russian sample data; switch it to English like the README pictures (PR 1, 2026-12-26).
-
 ## Kromka
 
 ## Build and process

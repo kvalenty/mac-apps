@@ -22,6 +22,11 @@ public struct ClipItem: Codable, Identifiable, Equatable {
     /// nil: not processed yet. Empty: processed, no text found.
     public var recognizedText: String?
 
+    public init(kind: ClipKind, fingerprint: String) {
+        self.kind = kind
+        self.fingerprint = fingerprint
+    }
+
     static let imageExtensions: Set<String> = [
         "png", "jpg", "jpeg", "heic", "tiff", "tif", "gif", "bmp", "webp",
     ]
