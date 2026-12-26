@@ -340,6 +340,20 @@ func checkPanel() {
     model.query = ""
     check("a closed panel loads no preview", model.preview.preview == nil)
 
+    var file = ClipItem(kind: .files, fingerprint: "file")
+    file.paths = ["/sample/contract.pdf"]
+    store.add(CapturedClip(item: file))
+    store.setRecognizedText("zebra", for: file.id)
+    model.open(pointer: rest)
+    model.query = "zebra"
+    check("search finds the text of a file", model.selected?.id == file.id)
+    store.add(CapturedClip(item: file))
+    model.repairSelection()
+    check("an entry that no longer matches is not selected", model.selected == nil)
+    store.setRecognizedText("zebra", for: file.id)
+    model.repairSelection()
+    check("it is selected again once its text is read", model.selected?.id == file.id)
+
     // Moving through search results must not search again for each lookup of the selected entry.
     for index in 0..<50 {
         var item = ClipItem(kind: .text, fingerprint: "long\(index)")

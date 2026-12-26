@@ -63,9 +63,11 @@ public final class PanelModel: ObservableObject {
         if selection != id { selection = id }
     }
 
-    /// Keeps something selected after the history changed.
-    func repairSelection() {
-        if selected == nil { selection = visible.first?.id }
+    /// Keeps a visible entry selected after the history changed. A copied entry can stop matching the query.
+    public func repairSelection() {
+        guard isOpen else { return }
+        let list = visible
+        if !list.contains(where: { $0.id == selection }) { selection = list.first?.id }
     }
 
     public func deleteSelected() {

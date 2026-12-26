@@ -105,6 +105,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
                 (try? isDocument ? DocumentText.extract(url) : TextRecognizer.recognize(url)) ?? ""
             }.value
             store.setRecognizedText(text, for: item.id)
+            model.repairSelection()
             recognizing = false
             recognizeNext()
         }
