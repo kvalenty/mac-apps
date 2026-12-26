@@ -5,7 +5,7 @@ Small personal apps for macOS. They live in the menu bar, work offline and have 
 | App | What it does | Shortcut | macOS |
 |---|---|---|---|
 | [ClipShelf](ClipShelf/README.md) | Clipboard history with text from images and documents | ⌃⌘V opens it | 26 or later |
-| [Kromka](Kromka/README.md) | Volume, brightness and more by sliding two fingers along a trackpad edge | ⌃⌥⌘K pauses it | 14 or later |
+| [Kromka](Kromka/README.md) | Volume, brightness and more by sliding two fingers along a trackpad edge | ⌃⌥⌘K pauses it | 26 or later |
 
 ### ClipShelf
 
