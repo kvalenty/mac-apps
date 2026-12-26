@@ -11,6 +11,8 @@ public final class LevelModel: ObservableObject {
     /// Direction of a stepwise action.
     @Published public var forward = true
     @Published public var note = ""
+    /// Replaces the note when the player has reported its new track.
+    @Published public var track: Track?
     @Published public var visible = false
     public init() {}
 }
@@ -38,11 +40,11 @@ public struct LevelView: View {
     }
 
     /// The glass itself. Without a bar at a horizontal edge it is only as wide as its content.
-    public var card: some View {
+    @ViewBuilder public var card: some View {
         let size = Self.size(model.edge)
         let compact = !model.edge.isVertical && model.level == nil
         let layout = model.edge.isVertical ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: compact ? 10 : 14))
-        return layout {
+        let content = layout {
             if !model.edge.isVertical { icon }
             if let level = model.level {
                 bar(CGFloat(level))
@@ -50,16 +52,29 @@ public struct LevelView: View {
                 Text("\(Int((level * 100).rounded()))").font(.callout.bold()).monospacedDigit().frame(width: 32)
             } else {
                 if model.edge.isVertical { icon } else {
-                    Text(model.note).font(.callout).lineLimit(1)
+                    text
                 }
             }
         }
-        .padding(16)
-        .frame(width: compact ? nil : size.width, height: size.height)
-        // The minimum keeps the width the same for the next and the previous step.
-        .frame(minWidth: compact ? 165 : nil)
-        .fixedSize(horizontal: compact, vertical: false)
+        Group {
+            if compact {
+                // The minimum keeps the width the same for the next and the previous step.
+                FittedWidth(range: 165...size.width) { content.padding(.horizontal, 16) }.frame(height: size.height)
+            } else {
+                content.padding(16).frame(width: size.width, height: size.height)
+            }
+        }
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: model.track?.title ?? model.note).font(.callout)
+            if let artist = model.track?.artist, !artist.isEmpty {
+                Text(verbatim: artist).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
     }
 
     private var icon: some View {
@@ -84,11 +99,27 @@ public struct LevelView: View {
     }
 }
 
+/// As wide as its content within a range; content that needs more is shortened.
+private struct FittedWidth: Layout {
+    let range: ClosedRange<CGFloat>
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(.unspecified)
+        return CGSize(width: min(max(ideal.width, range.lowerBound), range.upperBound), height: ideal.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 @MainActor
 final class LevelOverlay {
     private let model = LevelModel()
     private let panel: NSPanel
     private var hideTask: Task<Void, Never>?
+    private var titleShownAt: TimeInterval?
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -101,13 +132,15 @@ final class LevelOverlay {
         panel.contentView = NSHostingView(rootView: LevelView(model: model))
     }
 
-    func show(_ action: EdgeAction, at edge: Edge, level: Float?, forward: Bool, note: String) {
+    func show(_ action: EdgeAction, at edge: Edge, level: Float?, forward: Bool, note: String, track: Track?) {
         hideTask?.cancel()
         model.edge = edge
         model.action = action
         model.level = level
         model.forward = forward
         model.note = note
+        model.track = track
+        titleShownAt = track == nil ? nil : ProcessInfo.processInfo.systemUptime
         if !model.visible, let area = NSScreen.main?.visibleFrame {
             let size = LevelView.size(edge)
             let gap: CGFloat = 14
@@ -123,12 +156,17 @@ final class LevelOverlay {
 
     func hideSoon() {
         hideTask?.cancel()
+        let delay = Track.hideDelay(titleShownAt: titleShownAt, now: ProcessInfo.processInfo.systemUptime)
         hideTask = Task {
-            try? await Task.sleep(for: .seconds(0.8))
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
             model.visible = false
             try? await Task.sleep(for: .seconds(0.25))
-            if !Task.isCancelled { panel.orderOut(nil) }
+            guard !Task.isCancelled else { return }
+            panel.orderOut(nil)
+            // The title is kept only while it is shown.
+            model.track = nil
+            titleShownAt = nil
         }
     }
 }

@@ -29,7 +29,7 @@ An action can be assigned to several edges. In the list, a mark such as "left" s
 
 Other actions: microphone level, switching tabs (⌃Tab), nothing.
 
-Tracks switch in whichever player played last, like the media keys on the keyboard.
+Tracks switch in whichever player played last, like the media keys on the keyboard. After a switch in Spotify at the top or bottom edge, the overlay shows the title and artist of the new track for about two seconds. Other players and the browser show only "Next track" or "Previous track".
 
 ⌃⌥⌘K pauses and resumes all gestures.
 
@@ -59,6 +59,8 @@ Scrolling away from the edges, swipes from an edge inwards, pinches, three or mo
 ## Privacy
 
 No network code. Finger positions are used in memory and never stored. With the Accessibility permission Kromka blocks trackpad scrolling during a gesture and sends the track and tab keys, nothing else.
+
+Spotify tells every app on the Mac what it plays. Kromka uses such a message only within two seconds after your track gesture, keeps the title and artist in memory only while they are shown, and never stores or logs them.
 
 ## Problems
 
