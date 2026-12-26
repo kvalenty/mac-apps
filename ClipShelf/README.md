@@ -2,6 +2,8 @@
 
 Clipboard history in the menu bar. Keeps text, images and files, and makes the text inside images and documents searchable. Everything stays on this Mac.
 
+![The ClipShelf panel below the display notch: cards with a link, an invoice image, a message and a PDF file](../docs/images/clipshelf.png)
+
 ## Install
 
 ```bash

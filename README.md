@@ -7,6 +7,14 @@ Small personal apps for macOS 14 and later. They live in the menu bar, work offl
 | [ClipShelf](ClipShelf/README.md) | Clipboard history with text from images and documents | ⌃⌘V opens it |
 | [Kromka](Kromka/README.md) | Volume, brightness and more by sliding two fingers along a trackpad edge | ⌃⌥⌘K pauses it |
 
+### ClipShelf
+
+![The ClipShelf panel below the display notch: cards with a link, an invoice image, a message and a PDF file](docs/images/clipshelf.png)
+
+### Kromka
+
+![Kromka settings: two fingers slide along the right edge of a drawn trackpad while the volume bar follows](docs/images/kromka.gif)
+
 ## Install
 
 Needs the Xcode Command Line Tools (`xcode-select --install`), not Xcode itself.
