@@ -14,6 +14,8 @@ Nothing is chosen yet.
 
 ## Kromka
 
+- Show the title and artist of the playing track in the overlay after a track switch. The owner listens in Spotify and in the browser. Spotify is thought to announce track changes to other apps (to be verified on macOS 26); browser media needs a private system interface that Apple has restricted, so the source needs an owner decision (owner, 2026-12-26).
+
 ## Build and process
 
 Proposals from the project setup (2026-12-26), not decided:

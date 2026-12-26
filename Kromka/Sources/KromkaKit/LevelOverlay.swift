@@ -28,8 +28,21 @@ public struct LevelView: View {
     public var body: some View {
         let size = Self.size(model.edge)
         let hidden: CGFloat = model.visible || reduceMotion ? 0 : 24
-        let layout = model.edge.isVertical ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))
-        layout {
+        card
+            .offset(
+                x: model.edge == .left ? -hidden : model.edge == .right ? hidden : 0,
+                y: model.edge == .top ? -hidden : model.edge == .bottom ? hidden : 0)
+            .opacity(model.visible ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: model.visible)
+            .frame(width: size.width, height: size.height)
+    }
+
+    /// The glass itself. Without a bar at a horizontal edge it is only as wide as its content.
+    public var card: some View {
+        let size = Self.size(model.edge)
+        let compact = !model.edge.isVertical && model.level == nil
+        let layout = model.edge.isVertical ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: compact ? 10 : 14))
+        return layout {
             if !model.edge.isVertical { icon }
             if let level = model.level {
                 bar(CGFloat(level))
@@ -37,18 +50,16 @@ public struct LevelView: View {
                 Text("\(Int((level * 100).rounded()))").font(.callout.bold()).monospacedDigit().frame(width: 32)
             } else {
                 if model.edge.isVertical { icon } else {
-                    Text(model.note).font(.callout).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(model.note).font(.callout).lineLimit(1)
                 }
             }
         }
         .padding(16)
-        .frame(width: size.width, height: size.height)
+        .frame(width: compact ? nil : size.width, height: size.height)
+        // The minimum keeps the width the same for the next and the previous step.
+        .frame(minWidth: compact ? 165 : nil)
+        .fixedSize(horizontal: compact, vertical: false)
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        .offset(
-            x: model.edge == .left ? -hidden : model.edge == .right ? hidden : 0,
-            y: model.edge == .top ? -hidden : model.edge == .bottom ? hidden : 0)
-        .opacity(model.visible ? 1 : 0)
-        .animation(.easeOut(duration: 0.2), value: model.visible)
     }
 
     private var icon: some View {
