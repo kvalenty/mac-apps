@@ -118,6 +118,24 @@ func checkTravel() {
     print("      accessibility for this process:", AXIsProcessTrusted())
 }
 
+@MainActor func checkOverlay() {
+    func size(_ edge: Edge, _ action: EdgeAction, level: Float? = nil, note: String = "") -> CGSize {
+        let model = LevelModel()
+        model.edge = edge
+        model.action = action
+        model.level = level
+        model.note = note
+        return NSHostingView(rootView: LevelView(model: model).card).fittingSize
+    }
+    let steps = [(EdgeAction.tracks, "Next track"), (.tracks, "Previous track"), (.tabs, "Next tab"), (.tabs, "Previous tab")]
+        .map { size(.top, $0.0, note: $0.1).width }
+    check("steps have one compact width \(steps)", Set(steps).count == 1 && (160...170).contains(steps[0]))
+    let messages = ["Needs Accessibility access", "Not available on this device"].map { size(.bottom, .tracks, note: $0).width }
+    check("messages fit the overlay window \(messages)", messages.allSatisfy { $0 > steps[0] && $0 <= 290 })
+    check("overlay with a bar keeps its size", size(.top, .volume, level: 0.5) == CGSize(width: 290, height: 52)
+        && size(.right, .volume, level: 0.5) == CGSize(width: 58, height: 230))
+}
+
 @MainActor func save<V: View>(_ view: V, _ file: URL) throws {
     let host = NSHostingView(rootView: view)
     host.frame = NSRect(origin: .zero, size: host.fittingSize)
@@ -161,6 +179,7 @@ checkGestures()
 checkTravel()
 MainActor.assumeIsolated {
     checkApp()
+    checkOverlay()
     if CommandLine.arguments.count > 1 {
         do { try snapshots(URL(fileURLWithPath: CommandLine.arguments[1])) } catch { check("pictures: \(error)", false) }
     }
