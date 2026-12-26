@@ -8,9 +8,6 @@ final class HistoryPanel: NSPanel {
     var onKey: (NSEvent) -> Bool = { _ in false }
     override var canBecomeKey: Bool { true }
 
-    /// Allows covering the menu bar next to the notch.
-    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
-
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, onKey(event) { return }
         super.sendEvent(event)
@@ -93,6 +90,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         let app = NSWorkspace.shared.frontmostApplication?.localizedName
         guard let clip = Clipboard.read(pasteboard, sourceApp: app) else { return }
         store.add(clip)
+        model.repairSelection()
         recognizeNext()
     }
 
@@ -137,34 +135,31 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             let mouse = NSEvent.mouseLocation
             guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
             else { return }
-            if let notch = screen.notch {
-                show(.notch, frame: PanelPlacement.belowNotch(notch), inset: notch.height)
-            } else {
-                let area = screen.visibleFrame
-                show(.dropdown, frame: PanelPlacement.dropdown(centerX: area.midX, visible: area))
-            }
+            show(on: screen, centerX: screen.notch?.midX ?? screen.visibleFrame.midX)
         }
         panel.makeKeyAndOrderFront(nil)
         model.focusSearch()
     }
 
-    private func show(_ style: PanelStyle, frame: CGRect, inset: CGFloat = 0) {
+    private func show(on screen: NSScreen, centerX: CGFloat) {
         poll()
         isOpen = true
-        model.style = style
-        model.topInset = inset
-        model.reset()
+        model.open()
+        let frame = PanelPlacement.frame(centerX: centerX, visible: screen.visibleFrame, notch: screen.notch)
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
         // Next pass of the run loop, so the collapsed state is drawn before it grows.
         DispatchQueue.main.async { [self] in if isOpen { model.expanded = true } }
+        // The shadow follows the drawn shape, so it is added when the panel has its final size.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in if isOpen { panel.hasShadow = true } }
     }
 
     private func hidePanel(animated: Bool = true) {
         guard isOpen else { return }
         isOpen = false
         hover.disarm()
-        model.expanded = false
+        model.close()
+        panel.hasShadow = false
         guard animated else { return panel.orderOut(nil) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
             if !isOpen { panel.orderOut(nil) }
@@ -182,26 +177,25 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private func trackPointer() {
         let mouse = NSEvent.mouseLocation
-        // One point larger, because the pointer rests exactly on the screen edge.
-        func hit(_ rect: CGRect?) -> Bool { rect?.insetBy(dx: -1, dy: -1).contains(mouse) ?? false }
+        func hit(_ rect: CGRect?) -> Bool { rect.map { PanelPlacement.isOnTrigger(mouse, $0) } ?? false }
 
-        let notch = NSScreen.screens.lazy.compactMap(\.notch).first(where: hit)
-        let icon = statusItem.button?.window?.frame
-        let onIcon = hit(icon)
+        let notchScreen = NSScreen.screens.first { hit($0.notch) }
+        let icon = statusItem.button?.window
+        let onIcon = hit(icon?.frame)
         // A key panel is being typed in: it closes on Esc or a click elsewhere.
-        let onPanel = isOpen && (panel.isKeyWindow || panel.frame.insetBy(dx: -12, dy: -12).contains(mouse))
+        let onPanel = isOpen && (panel.isKeyWindow || PanelPlacement.isOnPanel(mouse, panel.frame))
         if !isOpen, NSEvent.pressedMouseButtons != 0 { return }
 
         switch hover.update(
-            onTrigger: notch != nil || onIcon, onPanel: onPanel, isOpen: isOpen,
+            onTrigger: notchScreen != nil || onIcon, onPanel: onPanel, isOpen: isOpen,
             now: ProcessInfo.processInfo.systemUptime) {
         case .none: break
         case .close: hidePanel()
         case .open:
-            if let notch {
-                show(.notch, frame: PanelPlacement.belowNotch(notch), inset: notch.height)
-            } else if let icon, let screen = statusItem.button?.window?.screen {
-                show(.dropdown, frame: PanelPlacement.dropdown(centerX: icon.midX, visible: screen.visibleFrame))
+            if let screen = notchScreen, let notch = screen.notch {
+                show(on: screen, centerX: notch.midX)
+            } else if let icon, let screen = icon.screen {
+                show(on: screen, centerX: icon.frame.midX)
             }
         }
     }
@@ -212,9 +206,6 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         case kVK_Escape: hidePanel()
         case kVK_UpArrow: model.move(-1)
         case kVK_DownArrow: model.move(1)
-        // With a query typed, left and right move the text cursor.
-        case kVK_LeftArrow where model.query.isEmpty: model.move(-1)
-        case kVK_RightArrow where model.query.isEmpty: model.move(1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if let item = model.selected { paste(item, asText: flags.contains(.option)) }
         case kVK_Delete where flags.contains(.command): model.deleteSelected()

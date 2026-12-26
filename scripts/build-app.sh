@@ -8,6 +8,7 @@ cd "$1"
 shift
 name=$(plutil -extract CFBundleExecutable raw Info.plist)
 id=$(plutil -extract CFBundleIdentifier raw Info.plist)
+min=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
 obj=build/obj
 app="build/$name.app"
 mkdir -p "$obj"
@@ -15,7 +16,7 @@ export CLANG_MODULE_CACHE_PATH="$PWD/$obj/cache"
 # The default SDK may be newer than the compiler, so prefer the one for this macOS major version.
 sdk="$(xcode-select -p)/SDKs/MacOSX$(sw_vers -productVersion | cut -d. -f1).sdk"
 [[ -d "$sdk" ]] || sdk="$(xcrun --show-sdk-path)"
-flags=(-sdk "$sdk" -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -module-cache-path "$obj/cache")
+flags=(-sdk "$sdk" -O -swift-version 5 -target "$(uname -m)-apple-macosx$min" -module-cache-path "$obj/cache")
 
 swiftc "${flags[@]}" -parse-as-library -emit-library -static -emit-module -module-name "${name}Kit" \
     -emit-module-path "$obj/${name}Kit.swiftmodule" -o "$obj/lib${name}Kit.a" "Sources/${name}Kit"/*.swift

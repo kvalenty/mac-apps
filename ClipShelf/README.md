@@ -1,8 +1,8 @@
 # ClipShelf
 
-Clipboard history in the menu bar. Keeps text, images and files, and makes the text inside images and documents searchable. Everything stays on this Mac.
+Clipboard history in the menu bar. Keeps text, images and files, and makes the text inside images and documents searchable. Everything stays on this Mac. Needs macOS 26 or later.
 
-![The ClipShelf panel below the display notch: cards with a link, an invoice image, a message and a PDF file](../docs/images/clipshelf.png)
+![The ClipShelf glass panel: a list of copied entries on the left, the first page of the selected PDF file on the right](../docs/images/clipshelf.png)
 
 ## Install
 
@@ -26,9 +26,12 @@ Open the panel in one of three ways:
 |---|---|
 | click, ↩ | paste as it was copied |
 | ⌥-click, ⌥↩ | paste text only: recognized text for an image, contents for a document |
-| arrow keys | choose an entry |
+| ↑ ↓, pointer | choose an entry |
+| ← → | move the cursor in the search field |
 | ⌘⌫ | delete the entry |
 | esc | close |
+
+The right side previews the selected entry: the text, the picture, the names of several files, or the system thumbnail of one file, usually its first page. A file that is missing, stored only in the cloud or has no thumbnail shows its icon.
 
 Opened by the pointer, the panel closes when the pointer leaves it, and takes the keyboard only after a click in the search field.
 
@@ -46,12 +49,15 @@ Click the icon for the menu: pause recording, open on hover, start at login, cle
 - History is in `~/Library/Application Support/ClipShelf`, readable only by your user but not encrypted by the app: up to 500 entries and 1 GB of images.
 - Content that password managers mark as concealed is skipped. A password copied from an ordinary note is not.
 
+- The preview opens the selected copied file, so macOS may ask for access to Desktop, Documents or Downloads. ClipShelf keeps thumbnails only in memory; macOS may keep its own thumbnail cache.
+
 ## Problems
 
 | Problem | Solution |
 |---|---|
 | An entry is copied but not pasted | Turn ClipShelf off and on in Accessibility |
 | The text of a document is not found | Allow the folder in Privacy & Security → Files and Folders, then copy the file again |
+| A file shows its icon instead of a preview | Allow its folder in the same place, or download it from the cloud |
 | The icon is missing | The menu bar is full; the notch and ⌃⌘V still work |
 
 ## Uninstall

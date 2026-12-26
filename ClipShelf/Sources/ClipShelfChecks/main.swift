@@ -167,12 +167,26 @@ func pdf(_ url: URL, _ draw: () -> Void) {
 }
 
 func checkPanel() {
-    let visible = CGRect(x: 0, y: 0, width: 1512, height: 944)
-    let corner = PanelPlacement.dropdown(centerX: 1480, visible: visible)
-    check("panel under the icon stays on screen", visible.contains(corner))
+    let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
     let notch = CGRect(x: 663, y: 950, width: 186, height: 32)
-    let grown = PanelPlacement.belowNotch(notch)
-    check("notch panel is centered and touches the top", grown.midX == notch.midX && grown.maxY == notch.maxY)
+    let visible = CGRect(x: 0, y: 0, width: 1512, height: 950)
+    let icon = CGRect(x: 1464, y: 952, width: 32, height: 28)
+    let corner = PanelPlacement.frame(centerX: icon.midX, visible: visible, notch: nil)
+    check("panel under the icon is 8 points below the menu bar and stays on screen",
+        corner.maxY == visible.maxY - 8 && visible.contains(corner) && corner.size == CGSize(width: 720, height: 440))
+    let centered = PanelPlacement.frame(centerX: notch.midX, visible: visible, notch: notch)
+    check("panel is centered 8 points below the notch", centered.midX == notch.midX && centered.maxY == notch.minY - 8)
+    check("a hidden menu bar does not move the panel under the notch",
+        PanelPlacement.frame(centerX: notch.midX, visible: screen, notch: notch) == centered)
+
+    func crosses(_ trigger: CGRect, _ panel: CGRect) -> Bool {
+        stride(from: trigger.midY, through: panel.maxY - 1, by: -0.5).allSatisfy { y in
+            let pointer = CGPoint(x: trigger.midX, y: y)
+            return PanelPlacement.isOnTrigger(pointer, trigger) || PanelPlacement.isOnPanel(pointer, panel)
+        }
+    }
+    check("the pointer can cross the gap", crosses(notch, centered) && crosses(icon, corner))
+    check("far from the panel is outside", !PanelPlacement.isOnPanel(CGPoint(x: 100, y: 700), centered))
 
     var hover = HoverTracker()
     func at(_ now: Double, trigger: Bool = false, panel: Bool = false, open: Bool) -> HoverTracker.Action {
@@ -186,6 +200,145 @@ func checkPanel() {
     check("dismissed panel does not pop back", at(11, trigger: true, open: false) == .none && at(12, trigger: true, open: false) == .none)
     check("it opens again after leaving", at(13, open: false) == .none && at(14, trigger: true, open: false) == .none
         && at(14.3, trigger: true, open: false) == .open)
+}
+
+/// Runs the main loop until `done` or for two seconds.
+@MainActor func wait(_ done: () -> Bool) -> Bool {
+    let end = Date().addingTimeInterval(2)
+    while !done(), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+    return done()
+}
+
+@MainActor func checkPreview() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("clipshelf-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    func files(_ names: String...) -> ClipItem {
+        var item = ClipItem(kind: .files, fingerprint: UUID().uuidString)
+        item.paths = names.map { root.appendingPathComponent($0).path }
+        return item
+    }
+
+    let loader = PreviewLoader()
+    var long = ClipItem(kind: .text, fingerprint: "long")
+    long.text = String(repeating: "a", count: 25_000)
+    loader.show(long, imageURL: nil)
+    if case .text(let shown) = loader.preview { check("text preview is cut at 20,000 characters", shown.count == 20_000) }
+    else { check("text preview is cut at 20,000 characters", false) }
+
+    let stored = root.appendingPathComponent("stored.png")
+    try picture("Invoice").write(to: stored)
+    let image = ClipItem(kind: .image, fingerprint: "image")
+    loader.show(image, imageURL: stored)
+    check("image preview is the stored picture", wait {
+        if case .image(let picture?) = loader.preview { return picture.size.width == 816 } else { return false }
+    })
+    loader.show(image, imageURL: root.appendingPathComponent("gone.png"))
+    check("unreadable stored picture has a placeholder", wait { if case .image(nil) = loader.preview { true } else { false } })
+
+    pdf(root.appendingPathComponent("page.pdf")) {
+        ("Page one" as NSString).draw(at: NSPoint(x: 50, y: 700), withAttributes: [.font: NSFont.systemFont(ofSize: 40)])
+    }
+    loader.show(files("page.pdf"), imageURL: nil)
+    check("PDF gets a system thumbnail", wait {
+        if case .file(_, let thumbnail?) = loader.preview { return thumbnail.size.height > thumbnail.size.width } else { return false }
+    })
+
+    // From here every thumbnail request is counted and answered by the check.
+    var requested: [String] = []
+    var answers: [String: CheckedContinuation<NSImage?, Never>] = [:]
+    let manual = PreviewLoader(delay: .milliseconds(50)) { url in
+        await withCheckedContinuation { answer in
+            requested.append(url.lastPathComponent)
+            answers[url.lastPathComponent] = answer
+        }
+    }
+    func shown() -> (name: String, folder: Bool, width: CGFloat?)? {
+        guard case .file(let entry, let thumbnail) = manual.preview else { return nil }
+        return ((entry.path as NSString).lastPathComponent, entry.isFolder, thumbnail?.size.width)
+    }
+    func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+    for name in ["a.txt", "b.txt", "c.txt", "odd.unknown"] { try Data("x".utf8).write(to: root.appendingPathComponent(name)) }
+    try FileManager.default.createDirectory(at: root.appendingPathComponent("Folder"), withIntermediateDirectories: true)
+
+    manual.show(files("missing.pdf"), imageURL: nil)
+    settle()
+    check("missing file shows its icon and is not opened",
+        shown()?.name == "missing.pdf" && shown()?.width == nil && requested.isEmpty)
+    manual.show(files("Folder"), imageURL: nil)
+    settle()
+    check("folder shows its icon and is not opened", shown()?.folder == true && shown()?.width == nil && requested.isEmpty)
+    manual.show(files("a.txt", "Folder", "missing.pdf"), imageURL: nil)
+    settle()
+    if case .files(let entries) = manual.preview {
+        check("several files are listed and not opened", entries.map(\.isFolder) == [false, true, false] && requested.isEmpty)
+    } else { check("several files are listed and not opened", false) }
+
+    manual.show(files("odd.unknown"), imageURL: nil)
+    _ = wait { answers["odd.unknown"] != nil }
+    answers["odd.unknown"]?.resume(returning: nil)
+    settle()
+    check("file without a thumbnail keeps its icon", shown()?.name == "odd.unknown" && shown()?.width == nil)
+
+    requested = []
+    manual.show(files("a.txt"), imageURL: nil)
+    manual.show(files("b.txt"), imageURL: nil)
+    manual.show(files("c.txt"), imageURL: nil)
+    settle()
+    check("passing over entries opens only the last file", requested == ["c.txt"])
+
+    manual.show(files("a.txt"), imageURL: nil)
+    _ = wait { answers["a.txt"] != nil }
+    manual.show(files("b.txt"), imageURL: nil)
+    _ = wait { answers["b.txt"] != nil }
+    answers["b.txt"]?.resume(returning: NSImage(size: NSSize(width: 20, height: 20)))
+    _ = wait { shown()?.width != nil }
+    answers["a.txt"]?.resume(returning: NSImage(size: NSSize(width: 10, height: 10)))
+    // Also the request left over from the previous check.
+    answers["c.txt"]?.resume(returning: NSImage(size: NSSize(width: 30, height: 30)))
+    settle()
+    check("late thumbnail does not replace another entry's preview", shown()?.name == "b.txt" && shown()?.width == 20)
+
+    try Data("x".utf8).write(to: root.appendingPathComponent("late.txt"))
+    manual.show(files("late.txt"), imageURL: nil)
+    _ = wait { answers["late.txt"] != nil }
+    manual.cancel()
+    answers["late.txt"]?.resume(returning: NSImage(size: NSSize(width: 40, height: 40)))
+    settle()
+    check("thumbnail that arrives after closing is dropped", shown()?.name == "late.txt" && shown()?.width == nil)
+}
+
+@MainActor func checkSelection() {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("clipshelf-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = HistoryStore(folder: root)
+    for text in ["three", "two", "one"] {
+        var item = ClipItem(kind: .text, fingerprint: text)
+        item.text = text
+        store.add(CapturedClip(item: item))
+    }
+    let ids = store.items.map(\.id)
+    let model = PanelModel(store: store)
+    func previewed() -> String? { if case .text(let text) = model.preview.preview { text } else { nil } }
+    let rest = CGPoint(x: 5, y: 5)
+
+    model.open(pointer: rest)
+    check("opening selects and previews the newest entry", model.selection == ids[0] && previewed() == "one")
+    model.hover(ids[2], pointer: rest)
+    check("a row under a resting pointer is not selected", model.selection == ids[0])
+    model.hover(ids[2], pointer: CGPoint(x: 6, y: 5))
+    check("a moved pointer selects and previews", model.selection == ids[2] && previewed() == "three")
+    model.move(-1, pointer: rest)
+    check("arrows select and preview", model.selection == ids[1] && previewed() == "two")
+    model.deleteSelected()
+    check("deleting moves to the next entry", model.selection == ids[2] && previewed() == "three")
+    model.query = "one"
+    check("search previews the first match", model.selection == ids[0] && previewed() == "one")
+    model.query = "nothing like this"
+    check("nothing found has no preview", model.selected == nil && model.preview.preview == nil)
+    model.close()
+    model.query = ""
+    check("a closed panel loads no preview", model.preview.preview == nil)
 }
 
 /// Draws the panel with sample data into `folder`.
@@ -202,27 +355,34 @@ func checkPanel() {
         clip.item.date = Date().addingTimeInterval(-minutesAgo * 60)
         store.add(clip)
     }
+    let lease = root.appendingPathComponent("Lease agreement.pdf")
+    pdf(lease) {
+        for (index, line) in ["Lease agreement", "", "1. The landlord lets the flat to the tenant.", "2. The rent is due on the first day of the month."].enumerated() {
+            (line as NSString).draw(at: NSPoint(x: 60, y: 740 - CGFloat(index) * 34), withAttributes: [
+                .font: index == 0 ? NSFont.boldSystemFont(ofSize: 30) : NSFont.systemFont(ofSize: 18),
+            ])
+        }
+    }
     add("Terminal", 190) { board.setString("git log --oneline --graph", forType: .string) }
-    add("Finder", 65) { board.writeObjects([URL(fileURLWithPath: "/sample/Договор аренды.pdf") as NSURL]) }
-    add("Telegram", 24) { board.setString("Встречаемся в субботу в 11:00 у входа в парк. Возьми воду и что-нибудь перекусить.", forType: .string) }
-    add("Preview", 6) { board.setData(picture("Счёт на оплату\n№ 4815"), forType: .png) }
-    if let id = store.items.first?.id { store.setRecognizedText("Счёт на оплату № 4815", for: id) }
+    add("Finder", 65) { board.writeObjects([lease as NSURL]) }
+    add("Messages", 24) { board.setString("Meet on Saturday at 11:00 by the park entrance. Bring some water and a snack.", forType: .string) }
+    add("Preview", 6) { board.setData(picture("Invoice 4815\nTotal due: $120.00"), forType: .png) }
+    if let id = store.items.first?.id { store.setRecognizedText("Invoice 4815, total due: $120.00", for: id) }
     add("Safari", 1) { board.setString("https://developer.apple.com/documentation/vision", forType: .string) }
 
-    for (name, style, inset) in [("notch", PanelStyle.notch, CGFloat(32)), ("dropdown", .dropdown, 0)] {
+    // `cacheDisplay` draws neither the glass nor its text colors in the dark appearance,
+    // so the pictures are light, on a plain background.
+    for (name, row) in [("text", 2), ("image", 1), ("file", 3)] {
         let model = PanelModel(store: store)
-        model.style = style
-        model.topInset = inset
         model.expanded = true
-        model.reset()
-        model.move(1)
-        let view = NSHostingView(rootView: HistoryView(model: model))
-        view.frame = NSRect(x: 0, y: 0, width: PanelPlacement.width, height: PanelPlacement.contentHeight + inset)
+        model.open()
+        model.move(row)
+        let view = NSHostingView(rootView: HistoryView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        view.frame = NSRect(origin: .zero, size: PanelPlacement.size)
         let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
+        window.appearance = NSAppearance(named: .aqua)
         window.contentView = view
-        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        RunLoop.main.run(until: Date().addingTimeInterval(1))
         let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
         view.cacheDisplay(in: view.bounds, to: rep)
         try rep.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent("\(name).png"))
@@ -236,6 +396,8 @@ checkPanel()
 do { try MainActor.assumeIsolated {
     try run()
     try checkDocuments()
+    try checkPreview()
+    checkSelection()
     if CommandLine.arguments.count > 1 { try snapshots(to: URL(fileURLWithPath: CommandLine.arguments[1])) }
 } } catch {
     print("FAIL ", error)
