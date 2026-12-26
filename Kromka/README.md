@@ -1,0 +1,72 @@
+# Kromka
+
+Slide two fingers along an edge of the trackpad to change volume, brightness and more. *Kromka* is Russian for "edge".
+
+## Install
+
+```bash
+./build.sh install
+```
+
+The settings window opens on the first start. Click **Allow** and allow Kromka in System Settings → Privacy & Security → Accessibility. Without it the levels still work, but the page under the pointer scrolls along with the gesture, and tracks and tabs cannot be switched.
+
+The installed copy starts at login. Turn that off in the menu or the settings.
+
+## Use
+
+Put two fingers down at an edge, one of them within the edge zone, and slide along that edge. Once started, the gesture follows your fingers even if they drift inwards; lift them to finish.
+
+| Edge | Default action | Direction |
+|---|---|---|
+| right | volume | up is louder |
+| left | display brightness | up is brighter |
+| bottom | keyboard backlight | right is brighter |
+| top | previous or next track | right is next, once per gesture |
+
+An action can be assigned to several edges. In the list, a mark such as "left" shows where else it is already used.
+
+Other actions: microphone level, switching tabs (⌃Tab), nothing.
+
+Tracks switch in whichever player played last, like the media keys on the keyboard.
+
+⌃⌥⌘K pauses and resumes all gestures.
+
+## Settings
+
+Open them from the menu bar icon, or by opening the app again. Click an edge on the picture to see its gesture and choose its action. Put two fingers on the trackpad and the picture shows them live, so you can practise.
+
+| Setting | Meaning |
+|---|---|
+| Reverse direction | reverses the direction for this edge |
+| Edge zone width | how close to the edge a finger must land, 5–20 mm |
+| Speed | at ×1.0 the whole range takes 80 mm |
+| Show level on screen | shows the level at the matching side of the screen |
+| Trackpad feedback | a light tap every 5 % |
+
+## What it ignores
+
+Scrolling away from the edges, swipes from an edge inwards, pinches, three or more fingers, palms, and touches right after typing.
+
+## Limits
+
+- Finger positions, display brightness and keyboard backlight have no public API. Kromka uses Apple's private MultitouchSupport, DisplayServices and CoreBrightness frameworks, so a macOS update can break it, and it cannot be on the App Store. Tested on macOS 26.
+- Brightness applies to the built-in display.
+- Some outputs, such as HDMI, have no adjustable volume.
+- Automatic brightness may change a level again later.
+
+## Privacy
+
+No network code. Finger positions are used in memory and never stored. With the Accessibility permission Kromka blocks trackpad scrolling during a gesture and sends the track and tab keys, nothing else.
+
+## Problems
+
+| Problem | Solution |
+|---|---|
+| The page scrolls during a gesture | Turn Kromka off and on in Accessibility; it notices within 10 seconds |
+| Gestures start by accident | Make the edge zone narrower |
+| Gestures do not start | Make the zone wider and check in the settings where your fingers land |
+| Two-finger swipe from the right edge for Notification Center | Still works, because it goes inwards |
+
+## Uninstall
+
+Turn off start at login, quit, then delete `/Applications/Kromka.app`.

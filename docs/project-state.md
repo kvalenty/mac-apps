@@ -1,0 +1,21 @@
+# Project State
+
+**Phase:** in use, both apps at 0.3
+**Updated:** 2026-12-26, Claude-Proposer
+
+> Living document, about 40 lines: edit sections in place at the end of each session; `Done` holds the last session only; no update logs or Handoff/Validation blocks (they go to `docs/handoffs/`). See MultiAgent/AGENTS.md, section 3.
+
+## Done
+- Project rules, workflow, backlog and permission settings created.
+- Version 0.3 of both apps, at the owner's request in chat: English interface. Kromka: track and tab icons follow the direction; the direct Spotify mode of 0.2 is removed because it did not work for the owner, so tracks go through the media keys again.
+- `./ClipShelf/build.sh check` and `./Kromka/build.sh check` pass outside the sandbox (2026-12-26). Before Git, so no pull request, `/code-review` or Handoff.
+- Git: public repository `kvalenty/mac-apps`, MIT license, shared hooks installed.
+
+## In Progress
+Nothing.
+
+## Next Steps
+1. The owner chooses the first work item (`docs/backlog.md`).
+
+## Open Questions and Blockers
+- Format check, CI: proposals in `docs/backlog.md`, "Build and process".
