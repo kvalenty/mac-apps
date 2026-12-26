@@ -151,7 +151,12 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         // Next pass of the run loop, so the collapsed state is drawn before it grows.
         DispatchQueue.main.async { [self] in if isOpen { model.expanded = true } }
         // The shadow follows the drawn shape, so it is added when the panel has its final size.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in if isOpen { panel.hasShadow = true } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
+            guard isOpen else { return }
+            panel.hasShadow = true
+            // After a quick reopening the shadow may already be there, in the size of an unfinished animation.
+            panel.invalidateShadow()
+        }
     }
 
     private func hidePanel(animated: Bool = true) {

@@ -339,6 +339,21 @@ func checkPanel() {
     model.close()
     model.query = ""
     check("a closed panel loads no preview", model.preview.preview == nil)
+
+    // Moving through search results must not search again for each lookup of the selected entry.
+    for index in 0..<50 {
+        var item = ClipItem(kind: .text, fingerprint: "long\(index)")
+        item.text = String(repeating: "word ", count: 40_000) + "end"
+        store.add(CapturedClip(item: item))
+    }
+    model.open(pointer: rest)
+    model.query = "end"
+    let start = Date()
+    _ = model.visible
+    let search = Date().timeIntervalSince(start)
+    let lookup = Date()
+    for _ in 0..<10 { _ = model.selected }
+    check("finding the selected entry does not search the history", Date().timeIntervalSince(lookup) < search / 10)
 }
 
 /// Draws the panel with sample data into `folder`.

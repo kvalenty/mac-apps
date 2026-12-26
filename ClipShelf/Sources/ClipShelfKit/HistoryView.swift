@@ -26,7 +26,8 @@ public final class PanelModel: ObservableObject {
         query.isEmpty ? store.items : store.items.filter { $0.matches(query) }
     }
 
-    public var selected: ClipItem? { visible.first { $0.id == selection } }
+    /// Looked up by id, because `visible` searches the whole history. The selection is always a visible entry.
+    public var selected: ClipItem? { store.items.first { $0.id == selection } }
 
     /// Starts from the newest entry.
     public func open(pointer: CGPoint = NSEvent.mouseLocation) {

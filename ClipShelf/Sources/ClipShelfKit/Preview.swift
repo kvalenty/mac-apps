@@ -87,8 +87,10 @@ public final class PreviewLoader: ObservableObject {
     private func start(_ work: @escaping @MainActor () async -> Void) { task = Task { await work() } }
 
     private func loadFiles(_ paths: [String]) async {
-        // Off the main thread, because a network volume can be slow to answer.
-        let entries = await Task.detached { paths.map(FileEntry.inspect) }.value
+        // A network volume can be slow to answer, and Swift's own few threads must not wait for it.
+        let entries = await withCheckedContinuation { result in
+            DispatchQueue.global(qos: .userInitiated).async { result.resume(returning: paths.map(FileEntry.inspect)) }
+        }
         guard !Task.isCancelled else { return }
         guard entries.count == 1 else { return preview = .files(entries) }
         preview = .file(entries[0], thumbnail: nil)
