@@ -2,6 +2,8 @@
 
 Slide two fingers along an edge of the trackpad to change volume, brightness and more. *Kromka* is Russian for "edge".
 
+![Kromka settings: two fingers slide along the right edge of a drawn trackpad while the volume bar follows](../docs/images/kromka.gif)
+
 ## Install
 
 ```bash
