@@ -231,7 +231,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         store.moveToTop(item.id)
         guard AXIsProcessTrusted() else {
             model.message = "Copied. Press ⌘V, or allow ClipShelf in Accessibility to paste automatically."
-            requestAccessibility()
+            askForAccessibility()
             return
         }
         hidePanel(animated: false)
@@ -246,8 +246,15 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
     }
 
-    @objc private func requestAccessibility() {
+    /// Only the system prompt: opening System Settings during a paste would take the focus from the target app.
+    private func askForAccessibility() {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
+    /// macOS may not show the prompt again, so the menu item opens the list too.
+    @objc private func openAccessibilitySettings() {
+        askForAccessibility()
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     // MARK: Menus
@@ -276,7 +283,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         menu.items.last?.state = hoverEnabled ? .on : .off
         add("Start at Login", #selector(toggleLoginItem))
         menu.items.last?.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        if !AXIsProcessTrusted() { add("Allow Automatic Paste…", #selector(requestAccessibility)) }
+        if !AXIsProcessTrusted() { add("Allow Automatic Paste…", #selector(openAccessibilitySettings)) }
         menu.addItem(.separator())
         add("Clear History…", #selector(clearHistory))
         add("Quit", #selector(NSApplication.terminate(_:)), target: NSApp)

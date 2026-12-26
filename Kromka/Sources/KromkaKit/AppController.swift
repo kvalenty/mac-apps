@@ -187,8 +187,10 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     @objc private func togglePause() { store.value.enabled.toggle() }
 
+    /// The system prompt adds the app to the list, but macOS may not show it, so the list is opened too.
     @objc private func requestAccess() {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
     // MARK: Start at login

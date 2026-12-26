@@ -10,7 +10,7 @@ Slide two fingers along an edge of the trackpad to change volume, brightness and
 ./build.sh install
 ```
 
-The settings window opens on the first start. Click **Allow** and allow Kromka in System Settings → Privacy & Security → Accessibility. Without it the levels still work, but the page under the pointer scrolls along with the gesture, and tracks and tabs cannot be switched.
+The settings window opens on the first start. Click **Allow**: it opens System Settings → Privacy & Security → Accessibility, where you turn on Kromka. Without it the levels still work, but the page under the pointer scrolls along with the gesture, and tracks and tabs cannot be switched.
 
 The installed copy starts at login. Turn that off in the menu or the settings.
 

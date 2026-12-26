@@ -10,7 +10,7 @@ Clipboard history in the menu bar. Keeps text, images and files, and makes the t
 ./build.sh install
 ```
 
-On the first paste, allow ClipShelf in System Settings → Privacy & Security → Accessibility. Without it an entry is only copied and you press ⌘V yourself.
+On the first paste, allow ClipShelf in System Settings → Privacy & Security → Accessibility; **Allow Automatic Paste…** in the menu opens that list. Without it an entry is only copied and you press ⌘V yourself.
 
 The installed copy starts at login. Turn that off in the menu.
 
