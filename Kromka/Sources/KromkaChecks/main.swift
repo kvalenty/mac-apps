@@ -112,9 +112,53 @@ func checkTracks() {
     last.switched(at: .right, forward: true, now: 100)
     check("side edges show no title", last.target(now: 100.3) == nil)
 
+    var restart = TrackSwitch()
+    restart.switched(at: .top, forward: false, now: 100)
+    check("restart shows the remembered song after 0.3 seconds", restart.restartTarget(now: 100.29) == nil
+        && restart.restartTarget(now: 100.31)?.edge == .top && restart.restartTarget(now: 100.31)?.forward == false)
+    restart.reported()
+    check("report replaces the remembered song", restart.restartTarget(now: 100.31) == nil && restart.target(now: 100.31) != nil)
+    restart.switched(at: .top, forward: false, now: 100)
+    restart.gestureBegan()
+    check("another gesture drops the remembered song", restart.restartTarget(now: 100.31) == nil)
+    restart.switched(at: .bottom, forward: true, now: 100)
+    check("next never shows the remembered song", restart.restartTarget(now: 100.31) == nil)
+    restart.switched(at: .left, forward: false, now: 100)
+    check("side edges show no remembered song", restart.restartTarget(now: 100.31) == nil)
+
     func delay(_ shown: Double?, _ now: Double) -> Double { Track.hideDelay(titleShownAt: shown, now: now) }
     check("title stays 2 seconds or until the lift", delay(100, 100) == 2 && delay(100, 101.5) == 0.5 && delay(100, 105) == 0)
     check("other overlays hide as before", delay(nil, 100) == 0.8)
+}
+
+func checkSpotify() {
+    let playing: [AnyHashable: Any] = ["Player State": "Playing", "Name": "Some title", "Artist": "Some artist"]
+    func state(after reports: [[AnyHashable: Any]?]) -> SpotifyState {
+        var state = SpotifyState()
+        reports.forEach { state.reported($0) }
+        return state
+    }
+    func with(_ value: Any?) -> [AnyHashable: Any] {
+        var report = playing
+        report["Player State"] = value
+        return report
+    }
+    check("song is remembered while Spotify plays", state(after: [playing]).track?.title == "Some title" && state(after: []).track == nil)
+    check("song is erased on any other state", [with("Paused"), with("Stopped"), with("Else"), with(nil), nil]
+        .allSatisfy { state(after: [playing, $0]).track == nil })
+    var quit = state(after: [playing])
+    quit.quit()
+    check("song is erased when Spotify quits", quit.track == nil && !quit.allowsTrackKey(soundFrom: []))
+
+    let spotify = "com.spotify.client", other = "org.example.browser"
+    // Sound: none, Spotify, another app, both, unnamed, unknown.
+    let sounds: [[String]?] = [[], [spotify], [other], [spotify, other], [""], nil]
+    func keys(_ reports: [[AnyHashable: Any]?]) -> [Bool] { sounds.map(state(after: reports).allowsTrackKey) }
+    check("key is sent while Spotify plays", keys([playing]) == [true, true, true, true, true, true])
+    check("after a pause only another app counts", [with("Paused"), with("Stopped")]
+        .allSatisfy { keys([playing, $0]) == [false, false, true, true, true, true] })
+    check("before the first report any sound counts", keys([]) == [false, true, true, true, true, true]
+        && keys([with(nil)]) == keys([]))
 }
 
 @MainActor func checkApp() {
@@ -144,6 +188,8 @@ func checkTracks() {
         let after = levels.level(action) ?? -1
         check("\(action) can be read and written (\(Int(level * 100))%)", wrote && abs(after - level) < 0.03)
     }
+    let apps = levels.appsWithSound()
+    print("      apps with sound:", apps.map { "\($0.count)" } ?? "not available")
     let engine = TouchEngine()
     engine.start()
     check("trackpad is found", engine.isRunning)
@@ -177,6 +223,16 @@ func checkTracks() {
         && short[0].width == 165 && short[2].width > 165)
     check("overlay with a bar keeps its size", size(.top, .volume, level: 0.5) == CGSize(width: 290, height: 52)
         && size(.right, .volume, level: 0.5) == CGSize(width: 58, height: 230))
+
+    let area = CGRect(x: 100, y: 50, width: 1000, height: 800)
+    let frames: [Edge: CGRect] = [
+        .top: CGRect(x: 455, y: 784, width: 290, height: 52), .bottom: CGRect(x: 455, y: 64, width: 290, height: 52),
+        .left: CGRect(x: 114, y: 335, width: 58, height: 230), .right: CGRect(x: 1028, y: 335, width: 58, height: 230),
+    ]
+    check("hidden overlay opens at its edge", Edge.allCases.allSatisfy { LevelView.frame(for: $0, shownAt: nil, in: area) == frames[$0] })
+    check("visible overlay moves only to another edge", Edge.allCases.allSatisfy { new in
+        Edge.allCases.allSatisfy { LevelView.frame(for: new, shownAt: $0, in: area) == (new == $0 ? nil : frames[new]) }
+    })
 }
 
 @MainActor func save<V: View>(_ view: V, _ file: URL) throws {
@@ -234,6 +290,7 @@ func checkTracks() {
 checkGestures()
 checkTravel()
 checkTracks()
+checkSpotify()
 MainActor.assumeIsolated {
     checkApp()
     checkOverlay()

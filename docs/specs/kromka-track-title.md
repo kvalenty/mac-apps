@@ -14,7 +14,7 @@ After a track switch with Kromka, the overlay says what is playing now.
 3. The overlay is as wide as the text needs, from 165 to 290 points; a longer line ends with "…". Its height stays 52 points.
 4. Only a report that arrives within 2 seconds after a Kromka track gesture is shown. A song that changes by itself shows nothing.
 5. Without a report (browser, other players) the overlay behaves as before.
-6. The title and artist are kept in memory only while they are shown. They are not stored or logged.
+6. (Replaced by item 2 of `kromka-track-fixes.md`, 2026-12-26.) The title and artist are kept in memory only while they are shown. They are not stored or logged.
 7. Version 0.5; the README names the feature, its limit to Spotify and the privacy rule.
 
 ## Non-goals
