@@ -11,6 +11,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     private let engine = TouchEngine()
     private let overlay = LevelOverlay()
     private var travel: Travel?
+    private var trackSwitch = TrackSwitch()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
     private var hotKey: HotKey?
@@ -43,6 +44,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        // Without deliverImmediately macOS holds the reports back until the app is active, and Kromka almost never is.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(playerReported), name: Track.reportName, object: nil, suspensionBehavior: .deliverImmediately)
 
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "welcomed") {
@@ -94,6 +98,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         switch event {
         case .armed, .released: break
         case let .began(edge):
+            trackSwitch.gestureBegan()
             let setting = store.value[edge]
             let level = levels.level(setting.action)
             travel = Travel(setting: setting, speed: store.value.speed, level: level)
@@ -120,6 +125,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
                 ? (steps > 0 ? "Next track" : "Previous track")
                 : (steps > 0 ? "Next tab" : "Previous tab")
             show(edge, action, nil, forward: steps > 0, note: note)
+            if action == .tracks {
+                trackSwitch.switched(at: edge, forward: steps > 0, now: ProcessInfo.processInfo.systemUptime)
+            }
             tick()
         }
     }
@@ -130,8 +138,18 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         overlay.hideSoon()
     }
 
-    private func show(_ edge: Edge, _ action: EdgeAction, _ level: Float?, forward: Bool = true, note: String = "") {
-        if store.value.showLevel { overlay.show(action, at: edge, level: level, forward: forward, note: note) }
+    @objc private func playerReported(_ report: Notification) {
+        guard let target = trackSwitch.target(now: ProcessInfo.processInfo.systemUptime),
+              let track = Track(report: report.userInfo) else { return }
+        show(target.edge, .tracks, nil, forward: target.forward, track: track)
+        // With the fingers still down, their lift hides the overlay.
+        if travel == nil { overlay.hideSoon() }
+    }
+
+    private func show(
+        _ edge: Edge, _ action: EdgeAction, _ level: Float?, forward: Bool = true, note: String = "", track: Track? = nil
+    ) {
+        if store.value.showLevel { overlay.show(action, at: edge, level: level, forward: forward, note: note, track: track) }
     }
 
     private func tick() {

@@ -84,6 +84,38 @@ func checkTravel() {
     check("tabs follow the fingers", (0..<10).map { _ in tabs.steps(4.5) }.reduce(0, +) == 3)
 }
 
+func checkTracks() {
+    var report: [AnyHashable: Any] = ["Player State": "Playing", "Name": "Some title", "Artist": "Some artist", "Duration": 1000]
+    func track(_ key: String, _ value: Any?) -> Track? {
+        var changed = report
+        changed[key] = value
+        return Track(report: changed)
+    }
+    let playing = Track(report: report)
+    check("playing report gives title and artist", playing?.title == "Some title" && playing?.artist == "Some artist")
+    check("paused report is ignored", track("Player State", "Paused") == nil && track("Player State", nil) == nil)
+    check("report without a title is ignored", [nil, "", " \n", 7].allSatisfy { track("Name", $0) == nil })
+    check("malformed report is ignored", Track(report: nil) == nil && Track(report: [:]) == nil && track("Player State", 1) == nil)
+    check("artist may be missing", track("Artist", nil)?.artist == "" && track("Artist", 7)?.title == "Some title")
+    report["Name"] = "Two\r\nlines\u{2028}here"
+    check("line breaks become spaces", Track(report: report)?.title == "Two lines here")
+    check("endless title is cut", track("Name", String(repeating: "a", count: 100_000))?.title.count == 200)
+
+    var last = TrackSwitch()
+    check("report without a gesture is ignored", last.target(now: 100) == nil)
+    last.switched(at: .top, forward: false, now: 100)
+    check("report after a switch is used", last.target(now: 100.3)?.edge == .top && last.target(now: 101.9)?.forward == false)
+    check("late report is ignored", last.target(now: 102.1) == nil)
+    last.gestureBegan()
+    check("report after another gesture is ignored", last.target(now: 100.3) == nil)
+    last.switched(at: .right, forward: true, now: 100)
+    check("side edges show no title", last.target(now: 100.3) == nil)
+
+    func delay(_ shown: Double?, _ now: Double) -> Double { Track.hideDelay(titleShownAt: shown, now: now) }
+    check("title stays 2 seconds or until the lift", delay(100, 100) == 2 && delay(100, 101.5) == 0.5 && delay(100, 105) == 0)
+    check("other overlays hide as before", delay(nil, 100) == 0.8)
+}
+
 @MainActor func checkApp() {
     let name = "kromka-checks-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
@@ -119,12 +151,13 @@ func checkTravel() {
 }
 
 @MainActor func checkOverlay() {
-    func size(_ edge: Edge, _ action: EdgeAction, level: Float? = nil, note: String = "") -> CGSize {
+    func size(_ edge: Edge, _ action: EdgeAction, level: Float? = nil, note: String = "", track: Track? = nil) -> CGSize {
         let model = LevelModel()
         model.edge = edge
         model.action = action
         model.level = level
         model.note = note
+        model.track = track
         return NSHostingView(rootView: LevelView(model: model).card).fittingSize
     }
     let steps = [(EdgeAction.tracks, "Next track"), (.tracks, "Previous track"), (.tabs, "Next tab"), (.tabs, "Previous tab")]
@@ -132,6 +165,15 @@ func checkTravel() {
     check("steps have one compact width \(steps)", Set(steps).count == 1 && (160...170).contains(steps[0]))
     let messages = ["Needs Accessibility access", "Not available on this device"].map { size(.bottom, .tracks, note: $0).width }
     check("messages fit the overlay window \(messages)", messages.allSatisfy { $0 > steps[0] && $0 <= 290 })
+    func track(_ title: String, _ artist: String) -> CGSize {
+        size(.top, .tracks, track: Track(report: ["Player State": "Playing", "Name": title, "Artist": artist]))
+    }
+    let long = String(repeating: "Long words ", count: 15)
+    let wide = [track(long, "Artist"), track("Title", long), track(long, long), track(long, "")]
+    check("long titles keep the overlay at 290 x 52 \(wide)", wide.allSatisfy { $0 == CGSize(width: 290, height: 52) })
+    let short = [track("A", "B"), track("A", ""), track("A title of medium size", "Artist")]
+    check("short titles fit their text \(short)", short.allSatisfy { (165..<290).contains($0.width) && $0.height == 52 }
+        && short[0].width == 165 && short[2].width > 165)
     check("overlay with a bar keeps its size", size(.top, .volume, level: 0.5) == CGSize(width: 290, height: 52)
         && size(.right, .volume, level: 0.5) == CGSize(width: 58, height: 230))
 }
@@ -171,12 +213,26 @@ func checkTravel() {
     third.forward = false
     third.note = "Previous track"
     third.visible = true
-    try save(HStack(spacing: 24) { LevelView(model: model); VStack(spacing: 24) { LevelView(model: second); LevelView(model: third) } }
+    func titled(_ title: String, _ artist: String) -> LevelModel {
+        let model = LevelModel()
+        model.edge = .top
+        model.action = .tracks
+        model.track = Track(report: ["Player State": "Playing", "Name": title, "Artist": artist])
+        model.visible = true
+        return model
+    }
+    let fourth = titled("A title of medium size", "Some artist")
+    let fifth = titled("A title that is much too long to fit into the overlay", "Some artist")
+    let views = VStack(spacing: 24) {
+        ForEach(Array([second, third, fourth, fifth].enumerated()), id: \.offset) { LevelView(model: $0.element) }
+    }
+    try save(HStack(spacing: 24) { LevelView(model: model); views }
         .padding(24).background(back), folder.appendingPathComponent("levels.png"))
 }
 
 checkGestures()
 checkTravel()
+checkTracks()
 MainActor.assumeIsolated {
     checkApp()
     checkOverlay()
