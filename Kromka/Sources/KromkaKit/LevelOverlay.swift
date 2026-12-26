@@ -61,7 +61,8 @@ public struct LevelView: View {
     private func bar(_ level: CGFloat) -> some View {
         GeometryReader { space in
             let vertical = model.edge.isVertical
-            Capsule().fill(.primary.opacity(0.12))
+            // Glass fades fills: 0.4 here looks like 0.12 on a plain material.
+            Capsule().fill(.primary.opacity(0.4))
                 .overlay(alignment: vertical ? .bottom : .leading) {
                     Rectangle().fill(model.action.tint)
                         .frame(width: vertical ? nil : space.size.width * level, height: vertical ? space.size.height * level : nil)
