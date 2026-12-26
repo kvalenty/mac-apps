@@ -60,7 +60,7 @@ Spec item 6 (memory only while shown): by reading the code, `LevelOverlay.hideSo
 
 | Pass | Command | SHA | Review file | Context before the pass |
 |---|---|---|---|---|
-| first | `/code-review high --max-findings all` | eb48668 | `docs/reviews/pr-6-first-eb48668.md`, not committed with this record | 146,066 tokens |
+| first | `/code-review high --max-findings all` | eb48668 | `docs/reviews/pr-6-first-eb48668.md`, committed later | 146,066 tokens |
 | fix | `/code-review high --max-findings all eb48668..HEAD` | a140533 | `docs/reviews/pr-6-fix-a140533.md` | 185,164 tokens |
 
 | id | pass | category | outcome | evidence |
@@ -95,4 +95,4 @@ A gesture at another edge that starts while the title is still shown is drawn in
 
 - Merged SHA: a1405331ba2efd151cccd282356be02ea06eee3d, equal to the validated SHA and to the SHA in the merge card. Merge commit: 40ab509f299b45e25c2693233d665141e300d013.
 - The card came before the merge; the owner merged on 2026-12-26.
-- `docs/reviews/pr-6-first-eb48668.md` is not committed with this record: it holds the full output of the command, and whether such files are committed is open since PR 5.
+- `docs/reviews/pr-6-first-eb48668.md` was left out of the first version of this record, because it holds the full output of the command. The owner then approved committing it and the one of PR 5 (chat, 2026-12-26): "Да, закоммить оба файла ревью" (yes, commit both review files).

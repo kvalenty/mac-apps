@@ -43,7 +43,7 @@ Negative run with the old fixed width, in the sandbox: "steps have one compact w
 
 | Pass | Command | SHA | Review file | Context after the pass |
 |---|---|---|---|---|
-| first | `/code-review high --max-findings all` | ab4cd12 | `docs/reviews/pr-5-first-ab4cd12.md`, not committed with this record | about 150,000 tokens |
+| first | `/code-review high --max-findings all` | ab4cd12 | `docs/reviews/pr-5-first-ab4cd12.md`, committed later | about 150,000 tokens |
 
 The pass reported no important findings. By default the review command leaves nits and bugs older than the change out of its report; it was run with that default. The reviewed commit ab4cd12 was recreated as 30ed747 with identical content, with the owner's approval ("Пересоздать и запушить (Recommended)", recreate and push), because the sandbox had kept the commit hook from checking it. No code changed after the pass, so there is no fix pass. `/security-review` does not apply: the diff touches none of its areas. This is the agent's own check, not an independent review.
 

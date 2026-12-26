@@ -16,5 +16,4 @@ Fix the overlay that stays at the old edge when another gesture follows quickly;
 
 ## Open Questions and Blockers
 - Track title for media in the browser: which source, if any; an owner decision.
-- Whether the first-pass review files of PR 5 and PR 6 are committed; an owner decision.
 - Format check, CI: proposals in `docs/backlog.md`, "Build and process".
