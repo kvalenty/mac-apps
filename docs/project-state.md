@@ -1,19 +1,19 @@
 # Project State
 
-**Phase:** in use, ClipShelf 0.4, Kromka 0.3
+**Phase:** in use, ClipShelf 0.4, Kromka 0.4
 **Updated:** 2026-12-26, Claude-Proposer
 
 > Living document, about 40 lines: edit sections in place at the end of each session; `Done` holds the last session only; no update logs or Handoff/Validation blocks (they go to `docs/handoffs/`). See MultiAgent/AGENTS.md, section 3.
 
 ## Done
-- PR 2 merged: ClipShelf 0.4 has a Liquid Glass panel with a list and a preview, and needs macOS 26 (`docs/handoffs/pr-2.md`, ADR 0001). The owner validated the installed app.
-- `scripts/build-app.sh` takes the build target from each app's `Info.plist`.
+- PR 3 merged: the Kromka 0.4 level overlay has Liquid Glass and needs macOS 26 (`docs/handoffs/pr-3.md`, ADR 0002). The owner validated the installed app.
+- With ClipShelf 0.4 (PR 2) the Liquid Glass design (`docs/discussions/2026-12-26-liquid-glass.md`) is complete.
 
 ## In Progress
-Nothing. The Liquid Glass design (`docs/discussions/2026-12-26-liquid-glass.md`) is half done: ClipShelf is merged, Kromka is not started.
+Nothing.
 
 ## Next Steps
-1. Implement `docs/specs/kromka-glass-overlay.md` (`DECIDED`) in its own pull request. It needs its own approved package.
+Nothing is chosen. Candidates are in `docs/backlog.md`.
 
 ## Open Questions and Blockers
 - Format check, CI: proposals in `docs/backlog.md`, "Build and process".
