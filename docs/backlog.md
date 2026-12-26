@@ -14,7 +14,6 @@ Nothing is chosen yet.
 
 ## Kromka
 
-- A gesture at another edge while the overlay is still visible is drawn in the old window and can be cut off, for example volume at the right edge within about 2 seconds after a track switch; `LevelOverlay.show` places the window only when it is hidden (`docs/handoffs/pr-6.md`, 2026-12-26).
 - Show the title and artist after a track switch for media in the browser too; Spotify is done (`docs/specs/kromka-track-title.md`). It needs a private system interface that Apple has restricted, so the source needs an owner decision (owner, 2026-12-26).
 
 ## Build and process

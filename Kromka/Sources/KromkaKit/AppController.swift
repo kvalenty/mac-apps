@@ -12,6 +12,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     private let overlay = LevelOverlay()
     private var travel: Travel?
     private var trackSwitch = TrackSwitch()
+    private var spotify = SpotifyState()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
     private var hotKey: HotKey?
@@ -44,6 +45,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(appQuit), name: NSWorkspace.didTerminateApplicationNotification, object: nil)
         // Without deliverImmediately macOS holds the reports back until the app is active, and Kromka almost never is.
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(playerReported), name: Track.reportName, object: nil, suspensionBehavior: .deliverImmediately)
@@ -120,6 +123,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             if Int(old * 20) != Int(level * 20) || level == 0 || level == 1 { tick() }
         } else if let steps = travel?.steps(distance), steps != 0 {
             guard AXIsProcessTrusted() else { return show(edge, action, nil, note: "Needs Accessibility access") }
+            if action == .tracks, !spotify.allowsTrackKey(soundFrom: levels.appsWithSound()) { return }
             for _ in 0..<abs(steps) { levels.step(action, forward: steps > 0) }
             let note = action == .tracks
                 ? (steps > 0 ? "Next track" : "Previous track")
@@ -127,6 +131,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             show(edge, action, nil, forward: steps > 0, note: note)
             if action == .tracks {
                 trackSwitch.switched(at: edge, forward: steps > 0, now: ProcessInfo.processInfo.systemUptime)
+                if steps < 0 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + TrackSwitch.restartDelay) { [weak self] in self?.showRestarted() }
+                }
             }
             tick()
         }
@@ -139,8 +146,22 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     }
 
     @objc private func playerReported(_ report: Notification) {
-        guard let target = trackSwitch.target(now: ProcessInfo.processInfo.systemUptime),
-              let track = Track(report: report.userInfo) else { return }
+        spotify.reported(report.userInfo)
+        trackSwitch.reported()
+        showTrack(at: trackSwitch.target(now: ProcessInfo.processInfo.systemUptime))
+    }
+
+    private func showRestarted() {
+        showTrack(at: trackSwitch.restartTarget(now: ProcessInfo.processInfo.systemUptime))
+    }
+
+    @objc private func appQuit(_ notification: Notification) {
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        if app?.bundleIdentifier == SpotifyState.bundleID { spotify.quit() }
+    }
+
+    private func showTrack(at target: (edge: Edge, forward: Bool)?) {
+        guard let target, let track = spotify.track else { return }
         show(target.edge, .tracks, nil, forward: target.forward, track: track)
         // With the fingers still down, their lift hides the overlay.
         if travel == nil { overlay.hideSoon() }

@@ -27,6 +27,16 @@ public struct LevelView: View {
         edge.isVertical ? CGSize(width: 58, height: 230) : CGSize(width: 290, height: 52)
     }
 
+    /// The window for an edge, or nil when it is already there. `shownAt` is nil while the overlay is hidden.
+    public static func frame(for edge: Edge, shownAt: Edge?, in area: CGRect) -> CGRect? {
+        if edge == shownAt { return nil }
+        let size = size(edge)
+        let gap: CGFloat = 14
+        let x = edge == .left ? area.minX + gap : edge == .right ? area.maxX - size.width - gap : area.midX - size.width / 2
+        let y = edge == .top ? area.maxY - size.height - gap : edge == .bottom ? area.minY + gap : area.midY - size.height / 2
+        return CGRect(origin: CGPoint(x: x, y: y), size: size)
+    }
+
     public var body: some View {
         let size = Self.size(model.edge)
         let hidden: CGFloat = model.visible || reduceMotion ? 0 : 24
@@ -134,6 +144,7 @@ final class LevelOverlay {
 
     func show(_ action: EdgeAction, at edge: Edge, level: Float?, forward: Bool, note: String, track: Track?) {
         hideTask?.cancel()
+        let shownAt = model.visible ? model.edge : nil
         model.edge = edge
         model.action = action
         model.level = level
@@ -141,12 +152,8 @@ final class LevelOverlay {
         model.note = note
         model.track = track
         titleShownAt = track == nil ? nil : ProcessInfo.processInfo.systemUptime
-        if !model.visible, let area = NSScreen.main?.visibleFrame {
-            let size = LevelView.size(edge)
-            let gap: CGFloat = 14
-            let x = edge == .left ? area.minX + gap : edge == .right ? area.maxX - size.width - gap : area.midX - size.width / 2
-            let y = edge == .top ? area.maxY - size.height - gap : edge == .bottom ? area.minY + gap : area.midY - size.height / 2
-            panel.setFrame(CGRect(origin: CGPoint(x: x, y: y), size: size), display: true)
+        if let area = NSScreen.main?.visibleFrame, let frame = LevelView.frame(for: edge, shownAt: shownAt, in: area) {
+            panel.setFrame(frame, display: true)
             // Applies the new edge now; otherwise the glass moves over from the previous edge during the slide.
             panel.contentView?.layoutSubtreeIfNeeded()
             panel.orderFrontRegardless()

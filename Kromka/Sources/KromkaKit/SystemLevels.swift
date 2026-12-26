@@ -83,6 +83,35 @@ public final class SystemLevels {
         return true
     }
 
+    /// Bundle identifiers of the apps that output sound now, "" for one without; nil when macOS does not tell.
+    public func appsWithSound() -> [String]? {
+        func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+            AudioObjectPropertyAddress(
+                mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        }
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        let stride = MemoryLayout<AudioObjectID>.stride
+        var list = address(kAudioHardwarePropertyProcessObjectList)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &list, 0, nil, &size) == noErr else { return nil }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / stride)
+        // System services are always in the list, so an empty one means that it is closed to Kromka.
+        guard !processes.isEmpty, AudioObjectGetPropertyData(system, &list, 0, nil, &size, &processes) == noErr, size > 0
+        else { return nil }
+        return processes.prefix(Int(size) / stride).compactMap { process in
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            var output = address(kAudioProcessPropertyIsRunningOutput)
+            guard AudioObjectGetPropertyData(process, &output, 0, nil, &runningSize, &running) == noErr, running != 0
+            else { return nil }
+            var name: Unmanaged<CFString>?
+            var nameSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var bundleID = address(kAudioProcessPropertyBundleID)
+            guard AudioObjectGetPropertyData(process, &bundleID, 0, nil, &nameSize, &name) == noErr else { return "" }
+            return name?.takeRetainedValue() as String? ?? ""
+        }
+    }
+
     // MARK: Display
 
     private typealias GetDisplay = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
