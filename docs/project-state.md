@@ -13,10 +13,10 @@
 - PR 1 merged: pictures of both apps in the READMEs (`docs/handoffs/pr-1.md`).
 
 ## In Progress
-Nothing.
+Liquid Glass design, decided by the owner on 2026-12-26; ClipShelf is being implemented on `feature/clipshelf-glass-panel`: `docs/discussions/2026-12-26-liquid-glass.md`, specs `clipshelf-glass-panel.md` and `kromka-glass-overlay.md`.
 
 ## Next Steps
-1. The owner chooses the first work item (`docs/backlog.md`).
+1. Implement the ClipShelf spec, then the Kromka spec, one pull request each.
 
 ## Open Questions and Blockers
 - Format check, CI: proposals in `docs/backlog.md`, "Build and process".
