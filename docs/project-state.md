@@ -10,6 +10,7 @@
 - Version 0.3 of both apps, at the owner's request in chat: English interface. Kromka: track and tab icons follow the direction; the direct Spotify mode of 0.2 is removed because it did not work for the owner, so tracks go through the media keys again.
 - `./ClipShelf/build.sh check` and `./Kromka/build.sh check` pass outside the sandbox (2026-12-26). Before Git, so no pull request, `/code-review` or Handoff.
 - Git: public repository `kvalenty/mac-apps`, MIT license, shared hooks installed.
+- PR 1 merged: pictures of both apps in the READMEs (`docs/handoffs/pr-1.md`).
 
 ## In Progress
 Nothing.
