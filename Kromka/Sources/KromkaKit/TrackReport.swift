@@ -18,9 +18,10 @@ public struct Track: Equatable {
         if title.isEmpty { return nil }
     }
 
-    /// One line of text. Any local app can send a report, so its length is limited.
+    /// One line of text. Any local app can send a report, so its length is limited, in Unicode scalars:
+    /// a single character can hold any number of combining marks.
     private static func line(_ value: Any?) -> String {
-        (value as? String ?? "").prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        String((value as? String ?? "").unicodeScalars.prefix(200)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Seconds from the lift of the fingers, or from a later report, until the overlay hides.

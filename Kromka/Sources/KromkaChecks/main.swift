@@ -99,7 +99,8 @@ func checkTracks() {
     check("artist may be missing", track("Artist", nil)?.artist == "" && track("Artist", 7)?.title == "Some title")
     report["Name"] = "Two\r\nlines\u{2028}here"
     check("line breaks become spaces", Track(report: report)?.title == "Two lines here")
-    check("endless title is cut", track("Name", String(repeating: "a", count: 100_000))?.title.count == 200)
+    let endless = [String(repeating: "a", count: 100_000), "a" + String(repeating: "\u{301}", count: 100_000)]
+    check("endless title is cut", endless.allSatisfy { track("Name", $0)?.title.unicodeScalars.count == 200 })
 
     var last = TrackSwitch()
     check("report without a gesture is ignored", last.target(now: 100) == nil)
